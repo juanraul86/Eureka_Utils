@@ -47,7 +47,7 @@ Test-Case 'Eureka_Utils.cmd es ASCII con finales CRLF' {
 }
 
 # ------------------------------------------------------------------ módulos
-foreach ($m in 'Core', 'Hardware', 'Software', 'Updates', 'Bloatware', 'Tweaks', 'Drivers', 'Profiles', 'Diagnostics') {
+foreach ($m in 'Core', 'Hardware', 'Software', 'Updates', 'Bloatware', 'Tweaks', 'Drivers', 'Profiles', 'Diagnostics', 'Media') {
     Import-Module (Join-Path $Root "Modules\$m.psm1") -Force -DisableNameChecking
 }
 Set-CfgEnvironment -Root $Root -LogFile (Join-Path $env:TEMP 'eureka_tests.log') | Out-Null
@@ -271,6 +271,52 @@ Test-Case 'Todas las tareas de la interfaz que modifican el equipo tienen cerroj
     Assert-Empty ($titles | Where-Object { $_ -match $risky -and (Get-CfgTaskLock -Title $_) -notin 'cambios', 'usb' }) 'Sin cerrojo compartido'
 }
 
+$script:Ui = @{}
+foreach ($n in 'StatusText', 'TaskCount') { $script:Ui[$n] = New-Object System.Windows.Controls.TextBlock }
+$script:Ui.TaskCountBox = New-Object System.Windows.Controls.Border
+$script:Ui.Progress = New-Object System.Windows.Controls.ProgressBar
+$script:Ui.LogBox = New-Object System.Windows.Controls.TextBox
+$script:G = @{
+    Root = $Root; LogFile = (Join-Path $env:TEMP 'eureka_tests.log'); Queue = (New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]')
+    Modules = @(Join-Path $Root 'Modules\Core.psm1'); Jobs = (New-Object System.Collections.ArrayList); Pending = (New-Object System.Collections.ArrayList); RelCheck = $null
+}
+function Wait-TestTasks { $end = (Get-Date).AddSeconds(60); while ((Test-CfgTasksRunning) -and (Get-Date) -lt $end) { Invoke-CfgTimerTick; Start-Sleep -Milliseconds 100 }; if (Test-CfgTasksRunning) { throw 'Las tareas no terminaron en 60 s' } }
+Test-Case 'Botones: al terminar una tarea cada uno recupera el estado que tenía' {
+    $on = New-Object System.Windows.Controls.Button
+    $off = New-Object System.Windows.Controls.Button; $off.IsEnabled = $false
+    $other = New-Object System.Windows.Controls.Button; $other.IsEnabled = $false
+    Start-CfgTask -Title 'Prueba A' -Button $on -Script { Start-Sleep -Milliseconds 300 }
+    Start-CfgTask -Title 'Prueba B' -Button $off -Script { Start-Sleep -Milliseconds 300 }
+    Assert-True (-not $on.IsEnabled) 'El botón de la tarea en marcha debería estar desactivado'
+    Wait-TestTasks
+    Assert-True $on.IsEnabled 'El botón activo no se ha reactivado'
+    Assert-True (-not $off.IsEnabled) 'Se ha activado un botón que estaba desactivado (E-008)'
+    Assert-True (-not $other.IsEnabled) 'Se ha activado un botón ajeno a la tarea (E-008)'
+}
+Test-Case 'Tareas: dos cambios van uno detrás de otro y una lectura corre a la vez' {
+    $script:TestTimes = New-Object System.Collections.ArrayList
+    foreach ($t in 'Instalación de software', 'Actualizando todo', 'Prueba de lectura') {
+        Start-CfgTask -Title $t -Script { $a = Get-Date; Start-Sleep -Seconds 1; , @($a, (Get-Date)) } -OnComplete { param($out) [void]$script:TestTimes.Add(@($out)) }
+    }
+    Assert-Equal 2 $script:G.Jobs.Count 'En curso'
+    Assert-Equal 1 $script:G.Pending.Count 'En espera'
+    Wait-TestTasks
+    Assert-Equal 3 $script:TestTimes.Count 'Tareas terminadas'
+}
+Test-Case 'Red de seguridad: un error en un botón se registra y no cierra la aplicación' {
+    $disp = [System.Windows.Threading.Dispatcher]::CurrentDispatcher
+    Register-CfgSafetyNet $disp
+    $b = New-Object System.Windows.Controls.Button
+    $b.Add_Click({ throw 'fallo provocado' })
+    $script:TestBtn = $b
+    [void]$disp.BeginInvoke([action] { $script:TestBtn.RaiseEvent((New-Object System.Windows.RoutedEventArgs ([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent))) })
+    $disp.Invoke([action] { }, [System.Windows.Threading.DispatcherPriority]::ApplicationIdle)
+    Assert-True ($script:Ui.StatusText.Text -match 'fallo provocado') "Barra de estado: '$($script:Ui.StatusText.Text)'"
+}
+Test-Case 'El lanzador .exe conserva [STAThread] en Main' {
+    Assert-True ((Get-Content (Join-Path $Root 'Build\Launcher.cs') -Raw) -match '\[STAThread\]\s*static int Main\(') 'Main no lleva [STAThread]'
+}
+
 # ------------------------------------------------------------------ permisos de la carpeta
 Write-Host 'Permisos'
 Test-Case 'Ningún icacls con /T usa (OI)(CI): en archivos falla y los deja sin permisos' {
@@ -287,6 +333,27 @@ $permTmp = Join-Path $env:TEMP ('eureka_perm_' + [guid]::NewGuid().ToString('N')
 try {
     foreach ($d in 'Modules', 'UI', 'Lang', 'Catalog') { New-Item -ItemType Directory -Path (Join-Path $permTmp $d) -Force | Out-Null }
     foreach ($f in 'Eureka_Utils.ps1', 'Modules\Core.psm1', 'Modules\Drivers.psm1', 'UI\Gui.ps1', 'Lang\01.tsv', 'Catalog\software.json') { Set-Content -Path (Join-Path $permTmp $f) -Value 'x' }
+    Test-Case 'USB: las órdenes reales del autounattend.xml caben en 259 caracteres y dejan bien los permisos' {
+        $xml = [xml](New-CfgAutounattendXml -S @{ Arch = 'amd64'; UILanguage = 'es-ES'; Region = 'es-ES'; InputLocale = '0c0a:0000040a'; TimeZone = 'Romance Standard Time'; EditionName = 'Windows 11 Pro'; ProductKey = ''; ComputerName = 'PC-PRUEBA'; DiskMode = 'manual'; AccountMode = 'local'; LocalUser = 'prueba'; LocalFullName = 'Prueba'; LocalPassword = 'x'; AutoLogon = $false })
+        $run = @($xml.GetElementsByTagName('RunSynchronousCommand'))
+        Assert-Empty ($run | ForEach-Object { $_.Path } | Where-Object { $_.Length -gt 259 }) 'Órdenes de más de 259 caracteres'
+        $acl = @($run | Where-Object { $_.Path -match 'icacls' } | Sort-Object { [int]$_.Order } | ForEach-Object { $_.Path })
+        Assert-Equal 2 $acl.Count 'Órdenes de permisos'
+        foreach ($state in 'limpia', 'dañada') {
+            $d = Join-Path $permTmp "usb_$state"
+            New-Item -ItemType Directory -Path "$d\Modules" -Force | Out-Null
+            foreach ($f in 'Eureka_Utils.ps1', 'Modules\Core.psm1') { Set-Content -LiteralPath "$d\$f" -Value 'x' }
+            if ($state -eq 'dañada') { foreach ($f in 'Eureka_Utils.ps1', 'Modules\Core.psm1') { & "$env:SystemRoot\System32\icacls.exe" "$d\$f" /inheritance:r /Q | Out-Null } }
+            foreach ($o in $acl) {
+                $exe, $rest = [Environment]::ExpandEnvironmentVariables($o.Replace('C:\Eureka_Utils', $d)) -split ' ', 2
+                $pr = Start-Process -FilePath $exe -ArgumentList $rest -Wait -PassThru -WindowStyle Hidden
+                Assert-Equal 0 $pr.ExitCode "Código de salida ($state)"
+            }
+            Assert-Empty (Get-CfgUnreadableCode -Root $d) "Sin acceso ($state)"
+            Assert-True ((Get-Acl -LiteralPath $d).AreAccessRulesProtected) "La carpeta debería dejar de heredar ($state)"
+            Assert-True (-not (Get-Acl -LiteralPath "$d\Modules\Core.psm1").AreAccessRulesProtected) "Los archivos deberían heredar ($state)"
+        }
+    }
     Test-Case 'Proteger la carpeta deja todo el código legible y heredando de la carpeta' {
         $null = Protect-CfgFolder -Path $permTmp
         Assert-Empty (Get-CfgUnreadableCode -Root $permTmp) 'Sin acceso de lectura'

@@ -53,10 +53,10 @@ Set-Location $sys32
 # Autorreparación de permisos: si algún archivo de código no se puede leer (por ejemplo, por la
 # protección de carpeta defectuosa de la versión 2.3.0), vuelve a heredar los permisos de la carpeta.
 $cfgCanRead = { param($f) try { [IO.File]::OpenRead($f).Dispose(); $true } catch { $false } }
-$cfgBroken = @(foreach ($d in 'Modules', 'UI', 'Lang') { Get-ChildItem -LiteralPath (Join-Path $Root $d) -File -ErrorAction SilentlyContinue | Where-Object { -not (& $cfgCanRead $_.FullName) } })
+$cfgBroken = @(foreach ($d in 'Modules', 'UI', 'Lang', 'Catalog') { Get-ChildItem -LiteralPath (Join-Path $Root $d) -File -ErrorAction SilentlyContinue | Where-Object { -not (& $cfgCanRead $_.FullName) } })
 $cfgRepaired = 0
 if ($cfgBroken.Count) {
-    & (Join-Path $env:SystemRoot 'System32\icacls.exe') (Join-Path $Root '*') /reset /T /C /Q 2>&1 | Out-Null
+    & (Join-Path $env:SystemRoot 'System32\icacls.exe') (Join-Path $Root '*') /reset /T /C /L /Q 2>&1 | Out-Null
     $cfgStill = @($cfgBroken | Where-Object { -not (& $cfgCanRead $_.FullName) })
     $cfgRepaired = $cfgBroken.Count - $cfgStill.Count
     if ($cfgStill.Count) { Write-Host ("Eureka_Utils no puede leer {0}. Ábrelo como administrador para que repare los permisos." -f (($cfgStill | ForEach-Object Name) -join ', ')) -ForegroundColor Red }

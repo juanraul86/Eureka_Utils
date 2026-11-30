@@ -87,7 +87,7 @@ function Get-CfgJson {
 }
 
 # Versión de Eureka_Utils: fuente única (Build-Exe la usa para los ejecutables)
-$script:CfgVersion = '2.4.0'
+$script:CfgVersion = '2.4.1'
 function Get-CfgVersion { return $script:CfgVersion }
 
 function Get-CfgDataRoot { if ($script:CfgData) { return $script:CfgData } return $script:CfgRoot }
@@ -425,13 +425,13 @@ function Protect-CfgFolder {
     & $icacls $Path /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' /C /Q | Out-Null
     $code = $LASTEXITCODE
     # 2) Todo lo de dentro vuelve a heredar de la raíz (y pierde permisos explícitos que den escritura a otros)
-    if ($code -eq 0) { & $icacls (Join-Path $Path '*') /reset /T /C /Q | Out-Null; $code = $LASTEXITCODE }
+    if ($code -eq 0) { & $icacls (Join-Path $Path '*') /reset /T /C /L /Q | Out-Null; $code = $LASTEXITCODE }
     # 3) Comprobación: el código de Eureka_Utils se sigue pudiendo leer
     $unreadable = @(Get-CfgUnreadableCode -Root $Path)
     if ($unreadable.Count) {
         # Marcha atrás: nunca se deja Eureka_Utils sin poder leer su propio código
         if ($hasBackup) { & $icacls (Split-Path $Path -Parent) /restore $backup /C /Q 2>&1 | Out-Null }
-        if (@(Get-CfgUnreadableCode -Root $Path).Count) { & $icacls (Join-Path $Path '*') /reset /T /C /Q 2>&1 | Out-Null }
+        if (@(Get-CfgUnreadableCode -Root $Path).Count) { & $icacls (Join-Path $Path '*') /reset /T /C /L /Q 2>&1 | Out-Null }
         Write-CfgLog ("La protección de la carpeta dejaba archivos sin acceso ({0}): se han restaurado los permisos anteriores." -f ($unreadable -join ', ')) WARN
         $unreadable = @(Get-CfgUnreadableCode -Root $Path)
         if ($hasBackup) { Remove-Item -LiteralPath $backup -Force -ErrorAction SilentlyContinue }
@@ -447,7 +447,7 @@ function Protect-CfgFolder {
 function Get-CfgUnreadableCode {
     <# Archivos de código de Eureka_Utils que no se pueden leer (permisos rotos). Vacío = todo correcto. #>
     param([Parameter(Mandatory)][string]$Root)
-    $files = @(Get-ChildItem -LiteralPath (Join-Path $Root 'Modules'), (Join-Path $Root 'UI'), (Join-Path $Root 'Lang') -File -ErrorAction SilentlyContinue)
+    $files = @(Get-ChildItem -LiteralPath (Join-Path $Root 'Modules'), (Join-Path $Root 'UI'), (Join-Path $Root 'Lang'), (Join-Path $Root 'Catalog') -File -ErrorAction SilentlyContinue)
     $files += @(Get-Item -LiteralPath (Join-Path $Root 'Eureka_Utils.ps1') -ErrorAction SilentlyContinue)
     foreach ($f in $files) {
         try { [IO.File]::OpenRead($f.FullName).Dispose() } catch { $f.Name }

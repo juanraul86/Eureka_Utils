@@ -2,6 +2,22 @@
 
 Novedades de cada versión. El detalle de cada error corregido (qué pasaba, por qué y cómo se ha solucionado) está en [REGISTRO-DE-ERRORES.md](REGISTRO-DE-ERRORES.md).
 
+## 2.4.1 · noviembre de 2026
+
+**No uses la 2.4.0 para crear USB de instalación:** su `autounattend.xml` lleva una orden defectuosa. Vuelve a crear con la 2.4.1 los USB hechos con la 2.4.0 o anteriores.
+
+### Correcciones
+
+- **[E-009] Crítico, introducido en la 2.4.0:** la orden del USB que protege `C:\Eureka_Utils` no se ejecutaba y superaba el máximo de 259 caracteres de Windows. Ahora son dos órdenes cortas.
+- **[E-010] Introducido en la 2.4.0:** `Eureka_Utils.exe` y `Eureka_Utils_Portable.exe` perdieron el atributo `[STAThread]` de `Main`.
+- **[E-011]** La reparación al arrancar no miraba `Catalog`, y la del `.exe` solo comprobaba dos archivos. Además, `icacls` ya no sigue enlaces simbólicos (`/L`).
+- Textos de la 2.4.0 corregidos en esta bitácora y en el registro de errores.
+
+### Pruebas
+
+- 5 pruebas automáticas nuevas (38 en total): estado de los botones, orden de las tareas en paralelo, red de seguridad, `[STAThread]` y órdenes reales del USB. Las cuatro primeras se han comprobado reintroduciendo el fallo en una copia: todas lo detectan.
+- Pruebas manuales de la reparación en copias dañadas, sin administrador: el `.ps1` completo, las líneas de reparación del `.cmd` y el código de reparación del `.exe` compilado en memoria. No se ha probado el `.cmd` elevado, ejecutar los `.exe` ni instalar un equipo desde un USB.
+
 ## 2.4.0 · noviembre de 2026
 
 ### Novedades
@@ -45,20 +61,21 @@ Novedades de cada versión. El detalle de cada error corregido (qué pasaba, por
 - **[E-004]** «Volumen marcado para revisión» avisaba con el disco en buen estado en Windows en español («no contiene errores»).
 - **[E-005]** En inglés, «WARNING» se montaba sobre el texto de las comprobaciones.
 - **[E-006]** «Exportar lista (CSV)» podía dar un error sin controlar si no se podía escribir en `Exports`. Además, ahora hay una red de seguridad general: un error inesperado en cualquier botón se registra y se explica sin cerrar Eureka_Utils.
-- **[E-008]** Al terminar cualquier tarea se reactivaban todos los botones, también los que la aplicación desactiva a propósito; por ejemplo, «Convertir el disco a GPT» con el disco ya en GPT.
+- **[E-008]** Al terminar cualquier tarea se reactivaban botones que la aplicación desactiva a propósito; por ejemplo, «Convertir el disco a GPT» con el disco ya en GPT.
 - **[E-007]** «Informe de batería» daba ERROR en los equipos de sobremesa; ahora indica que el equipo no tiene batería.
 
 ### Pruebas
 
-- Hay 9 pruebas automáticas nuevas (31 en total):
+- Hay 11 pruebas automáticas nuevas (33 en total):
   - Las explicaciones cubren todas las comprobaciones y están traducidas.
   - El informe para la IA oculta los datos personales.
   - Está el icono.
   - `fsutil` se interpreta bien.
   - Los permisos de la carpeta (llamadas peligrosas a icacls, protección real en una carpeta temporal, falso positivo de seguridad y autorreparación).
-- Revisión de los 54 botones que lanzan tareas: todas las órdenes que usan existen en los módulos que carga la tarea.
-- Pruebas de las tareas en paralelo: los cerrojos de cada tarea y un escenario real con 4 tareas a la vez y una en cola.
-- Prueba de la interfaz real pulsando los botones de cada pestaña. Los que modifican el equipo se han ejercitado hasta su confirmación (respondida con «No») o comprobado sin ejecutarlos.
+- Los cerrojos de las tareas en paralelo (2 de las pruebas nuevas).
+- Revisión manual de las 54 tareas que lanzan los botones: todas las órdenes que usan existen en los módulos que carga la tarea.
+- Prueba manual de las tareas en paralelo en la interfaz real, con 4 tareas a la vez y otras en cola. Los cambios eran simulados: no se ha probado con instalaciones reales.
+- Prueba manual de la interfaz real sin permisos de administrador, con 62 acciones. No se pulsaron todos los botones: de los que modifican el equipo, unos se probaron hasta su confirmación (respondida con «No») y de otros solo se comprobó que sus órdenes existen. Los ejecutables y los lanzadores no se probaron. Estas pruebas manuales no están en el repositorio ni en GitHub Actions.
 
 ## 2.3.0 · noviembre de 2026
 

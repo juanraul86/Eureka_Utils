@@ -55,8 +55,10 @@ icacls <carpeta> /inheritance:r /grant:r *S-1-5-32-544:(OI)(CI)F *S-1-5-18:(OI)(
 Con `/T`, icacls aplica **las dos operaciones a cada archivo, una detrás de otra**:
 
 1. `/inheritance:r` **quita los permisos heredados** del archivo. En un archivo normal son todos sus permisos.
-2. `/grant:r … (OI)(CI)…` intenta dar los permisos nuevos con los indicadores de herencia `(OI)` (objetos) y `(CI)` (contenedores). **Esos indicadores solo son válidos en carpetas**: en un archivo la operación falla.
-3. Con `/C` icacls sigue adelante a pesar del fallo, y el archivo queda **con la lista de permisos vacía**. Nadie puede leerlo: ni el usuario, ni los administradores, ni SYSTEM. Solo el propietario puede volver a cambiar sus permisos.
+2. `/grant:r … (OI)(CI)…` intenta dar los permisos nuevos con los indicadores de herencia `(OI)` (objetos) y `(CI)` (contenedores). **Esos indicadores solo tienen sentido en carpetas**: en un archivo no se añade ningún permiso.
+3. El archivo queda **con la lista de permisos vacía** y **icacls no informa de ningún error** (código 0, «error al procesar 0 archivos»), así que el fallo pasaba inadvertido. Reproducido el 30/11/2026 con esa misma orden en una carpeta temporal. Nadie puede leerlo: ni el usuario, ni los administradores, ni SYSTEM. Solo el propietario puede volver a cambiar sus permisos.
+
+Cómo se llegó a ejecutar la protección en el equipo del autor se deduce del código y del estado de los permisos; no quedó grabado.
 
 En las carpetas sí funcionaba. Por eso las carpetas parecían correctas: SYSTEM, Administradores y Usuarios tenían sus permisos, pero los archivos de dentro estaban vacíos.
 
@@ -82,7 +84,7 @@ En las carpetas sí funcionaba. Por eso las carpetas parecían correctas: SYSTEM
 
 ### Qué hacer si te ha pasado
 
-- **Con la 2.4.0 o posterior:** abre Eureka_Utils con `Eureka_Utils.cmd` (pide permisos de administrador) y se repara solo.
+- **Con la 2.4.0 o posterior:** abre Eureka_Utils con `Eureka_Utils.cmd` (pide permisos de administrador), que intenta repararlos. En la 2.4.1 se han probado sobre copias dañadas, sin administrador, el `.ps1` y el código de reparación del `.cmd` y del `.exe`; no se ha probado el arranque elevado completo. Puede fallar si los archivos son de otro usuario. En ese caso, repáralos a mano.
 - **A mano:** abre PowerShell **como administrador** y ejecuta, con la ruta de tu carpeta:
 
   ```powershell
@@ -145,7 +147,7 @@ Prueba *Seguridad de carpeta: la lectura de Usuarios no cuenta como riesgo, la e
 |---|---|
 | Gravedad | **Crítica** en equipos instalados con un USB creado por Eureka_Utils |
 | Versiones afectadas | 2.3.0 y anteriores |
-| Corregido en | 2.4.0 (hay que volver a crear el USB o el `autounattend.xml`) |
+| Corregido en | **2.4.1** (hay que volver a crear el USB o el `autounattend.xml`). La corrección de la 2.4.0 era defectuosa: ver E-009 |
 
 ### Qué pasaba
 
@@ -157,13 +159,15 @@ En los equipos instalados con un USB de Eureka_Utils (pestaña Instalar Windows)
 
 ### Cómo se ha solucionado
 
-La orden del `autounattend.xml` hace ahora los dos pasos correctos:
+La 2.4.0 intentó hacer los dos pasos en una sola orden, que **no funcionaba** (E-009). La 2.4.1 usa dos órdenes separadas. La de la 2.4.0 era:
 
 ```
 cmd /c if exist C:\Eureka_Utils (icacls C:\Eureka_Utils /inheritance:r /grant:r …(OI)(CI)… /C /Q & icacls C:\Eureka_Utils\* /reset /T /C /Q)
 ```
 
-Además, el equipo nuevo abre Eureka_Utils con `-PostInstalacion` como administrador. Si encuentra archivos sin permisos de un USB antiguo, la autorreparación de E-001 los recupera.
+Además, el equipo nuevo abre Eureka_Utils con `-PostInstalacion` como administrador. Si encuentra archivos sin permisos de un USB antiguo, la autorreparación de E-001 intenta recuperarlos.
+
+Este caso se ha deducido de la orden, que es la misma de E-001; no se ha probado instalando un equipo desde un USB, ni con la orden antigua ni con la nueva.
 
 ### Cómo se evita que vuelva a pasar
 
@@ -230,7 +234,7 @@ La columna mide ahora 84 píxeles, suficiente para «WARNING», «CRITICAL» y l
 | Gravedad | Media: el botón fallaba sin explicación y podía cerrar la ventana |
 | Versiones afectadas | 2.2.0 a 2.3.0 |
 | Corregido en | 2.4.0 |
-| Detectado | 27/11/2026, en la prueba que pulsa todos los botones de la interfaz |
+| Detectado | 27/11/2026, en una prueba manual que pulsa botones de la interfaz |
 
 ### Qué pasaba
 
@@ -247,7 +251,7 @@ A diferencia de las tareas en segundo plano, que capturan sus errores, este bot�
 
 ### Cómo se evita que vuelva a pasar
 
-La prueba que pulsa los botones de la interfaz real registra como fallo cualquier excepción de un botón. Con este cambio, pasa.
+Se ha comprobado con una prueba manual que pulsa botones de la interfaz real: con `Exports` sin permiso de escritura, el botón registra el error y muestra el mensaje, sin excepción. Esa prueba **no está en el repositorio ni se ejecuta en GitHub Actions**, pero desde la 2.4.1 la red de seguridad tiene una prueba automática que provoca un error en un botón.
 
 ---
 
@@ -258,7 +262,7 @@ La prueba que pulsa los botones de la interfaz real registra como fallo cualquie
 | Gravedad | Baja: falso error |
 | Versiones afectadas | 2.3.0 y anteriores |
 | Corregido en | 2.4.0 |
-| Detectado | 27/11/2026, en la prueba que pulsa todos los botones de la interfaz |
+| Detectado | 27/11/2026, en una prueba manual que pulsa botones de la interfaz |
 
 ### Qué pasaba
 
@@ -276,27 +280,26 @@ En un PC sin batería, el botón **Informe de batería** (pestaña Equipo) termi
 
 ---
 
-## E-008 · Al terminar cualquier tarea se reactivaban todos los botones, también los que debían seguir desactivados
+## E-008 · Al terminar cualquier tarea se reactivaban botones que debían seguir desactivados
 
 | | |
 |---|---|
 | Gravedad | Media: permitía pulsar acciones que no proceden |
 | Versiones afectadas | 2.3.0 y anteriores |
 | Corregido en | 2.4.0 |
-| Detectado | 27/11/2026, al probar las tareas en paralelo pulsando todos los botones |
+| Detectado | 27/11/2026, al probar las tareas en paralelo pulsando botones de la interfaz |
 
 ### Qué pasaba
 
 Algunos botones se desactivan a propósito cuando no tienen sentido:
 - **Convertir el disco a GPT**, cuando el disco ya es GPT.
-- **Garantía**, cuando el fabricante no tiene web de garantía (PC montado).
 - **Descargar y verificar**, cuando la versión nueva no tiene ejecutable.
 
-Al terminar **cualquier** tarea, por ejemplo «Comprobar BIOS y requisitos», esos botones volvían a quedar activos. Se podía pulsar «Convertir el disco a GPT» con el disco ya en GPT. MBR2GPT lo rechaza, así que no había daño, pero no debería ofrecerse.
+Al terminar **cualquier** tarea, por ejemplo «Comprobar BIOS y requisitos», esos botones volvían a quedar activos. Se podía pulsar «Convertir el disco a GPT» con el disco ya en GPT (pide dos confirmaciones antes de hacer nada).
 
 ### Por qué
 
-Con una sola tarea a la vez, `Set-CfgBusy` desactivaba una lista fija de unos 60 botones (`$script:TaskButtons`) al empezar una tarea y, al terminar, los ponía **todos** con `IsEnabled = $true`. No recordaba qué estado tenía cada uno, así que deshacía las desactivaciones de la propia aplicación.
+Con una sola tarea a la vez, `Set-CfgBusy` desactivaba una lista fija de unos 60 botones (`$script:TaskButtons`) al empezar una tarea y, al terminar, los ponía **todos los de esa lista** con `IsEnabled = $true`. Los que no estaban en ella, como «Garantía», no se veían afectados. No recordaba qué estado tenía cada uno, así que deshacía las desactivaciones de la propia aplicación.
 
 ### Cómo se ha solucionado
 
@@ -307,4 +310,75 @@ Con el nuevo modelo de tareas en paralelo:
 
 ### Cómo se evita que vuelva a pasar
 
-La prueba que pulsa todos los botones de la interfaz real detecta el estado de cada botón: con el disco en GPT, «Convertir el disco a GPT» aparece como desactivado después de comprobar la BIOS.
+Se ha comprobado con una prueba manual de la interfaz real: con el disco en GPT, «Convertir el disco a GPT» sigue desactivado después de comprobar la BIOS. Desde la 2.4.1 hay una prueba automática: *Botones: al terminar una tarea cada uno recupera el estado que tenía*.
+
+---
+
+## E-009 · La orden del USB de la 2.4.0 no protegía C:\Eureka_Utils y era demasiado larga
+
+| | |
+|---|---|
+| Gravedad | **Crítica** para los USB creados con la 2.4.0 |
+| Versiones afectadas | 2.4.0 (introducido al corregir E-003) |
+| Corregido en | 2.4.1 |
+| Detectado | 30/11/2026, al ejecutar por primera vez la orden real sobre una carpeta temporal |
+
+### Qué pasaba
+
+- La orden terminaba con código 1 sin cambiar ningún permiso: `C:\Eureka_Utils` quedaba sin proteger, y si los archivos ya estaban dañados seguían ilegibles.
+- Medía 279 caracteres y el `<Path>` de `RunSynchronousCommand` admite 259, así que Windows podía rechazar el `autounattend.xml`. Esto último no se ha probado instalando un equipo.
+
+### Por qué
+
+- `cmd /c if exist C:\Eureka_Utils (icacls … (OI)(CI)F … & icacls …)`: dentro de un bloque entre paréntesis, el `)` de `(OI)` cierra el bloque antes de tiempo y el resto es un error de sintaxis.
+- Se publicó **sin haberla ejecutado nunca**. La prueba existente solo leía el texto.
+
+### Cómo se ha solucionado
+
+`New-CfgAutounattendXml` (Modules/Media.psm1) escribe dos `RunSynchronousCommand` (Order 1 y 2), sin bloque y por debajo de 259 caracteres: primero protege la carpeta y después `icacls C:\Eureka_Utils\* /reset /T /C /L /Q`.
+
+### Cómo se evita que vuelva a pasar
+
+Prueba automática *USB: las órdenes reales del autounattend.xml…*: genera el XML, mide cada orden y **las ejecuta** sobre una carpeta limpia y otra dañada.
+
+### Qué hacer si te ha pasado
+
+Vuelve a crear el USB o el `autounattend.xml` con la 2.4.1. En un equipo ya instalado, abre Eureka_Utils como administrador y acepta proteger la carpeta si lo ofrece.
+
+---
+
+## E-010 · Los ejecutables de la 2.4.0 perdieron [STAThread]
+
+| | |
+|---|---|
+| Gravedad | Media: los cuadros de mensaje del lanzador se abrían en un hilo MTA. No se conocen fallos visibles |
+| Versiones afectadas | 2.4.0 |
+| Corregido en | 2.4.1 |
+
+### Qué pasaba y por qué
+
+Al añadir `RepairPermissions` a `Build/Launcher.cs`, las funciones nuevas se insertaron **entre el atributo `[STAThread]` y `Main`**. El atributo pasó a aplicarse a `CanRead` y `Main` se quedó sin él. Compila sin avisos.
+
+### Cómo se ha solucionado y cómo se evita
+
+El atributo vuelve a estar en `Main`, y la prueba *El lanzador .exe conserva [STAThread] en Main* lo vigila.
+
+---
+
+## E-011 · La reparación al arrancar no revisaba todo el código
+
+| | |
+|---|---|
+| Gravedad | Media |
+| Versiones afectadas | 2.4.0 |
+| Corregido en | 2.4.1 |
+
+### Qué pasaba y por qué
+
+- El `.ps1` y `Get-CfgUnreadableCode` no miraban `Catalog`, y la aplicación necesita sus JSON.
+- El `.exe` solo comprobaba `Eureka_Utils.ps1` y `Core.psm1`.
+- `icacls /reset /T` se ejecuta como administrador y seguía los enlaces simbólicos que hubiera en la carpeta.
+
+### Cómo se ha solucionado
+
+Se revisan `Modules`, `UI`, `Lang` y `Catalog`, y se usa `/L`, que actúa sobre el enlace y no sobre su destino. Comprobado en copias dañadas a propósito; no se ha probado con enlaces simbólicos reales.

@@ -10,7 +10,7 @@
 
 Herramienta portable para preparar, auditar y diagnosticar equipos Windows 11 de uso personal y profesional. Detecta el hardware (incluida la tarjeta gráfica NVIDIA/AMD/Intel), quita bloatware, instala software explicando sus dependencias y su consumo de recursos, mantiene todo actualizado con winget, aplica ajustes, configura cuentas (con verificación en dos pasos), une el equipo a Active Directory o a Microsoft Entra ID, sincroniza con Intune, diagnostica el sistema y busca malware, y crea USB de instalación de Windows 11 que dejan el equipo configurado sin intervención.
 
-**Versión 2.4.0 · noviembre de 2026** · [novedades](CHANGELOG.md)
+**Versión 2.4.1 · noviembre de 2026** · [novedades](CHANGELOG.md)
 
 | Equipo y perfiles | Software con consumo real de RAM |
 |---|---|

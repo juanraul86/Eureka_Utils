@@ -293,6 +293,20 @@ function Invoke-CfgTimerTick {
     if ($done.Count -or ($script:G.Pending.Count -and $script:G.Jobs.Count -lt $script:MaxParallelTasks)) { Start-CfgPendingTasks }
 }
 
+function Register-CfgSafetyNet {
+    <# Un error inesperado en cualquier botón se registra y se explica, sin cerrar Eureka_Utils. #>
+    param([Parameter(Mandatory)]$Dispatcher)
+    $Dispatcher.Add_UnhandledException({
+            param($s, $e)
+            $e.Handled = $true
+            try {
+                Write-CfgLog ("Error inesperado en la interfaz: {0}" -f $e.Exception.Message) ERROR
+                $script:Ui.StatusText.Text = (T 'Error inesperado: {0}. Detalle en la pestaña Registro.') -f $e.Exception.Message
+            }
+            catch { }
+        })
+}
+
 function Test-CfgTasksRunning { return ($script:G.Jobs.Count -gt 0 -or $script:G.Pending.Count -gt 0) }
 
 # ------------------------------------------------------------------ detección
@@ -1771,15 +1785,7 @@ function Show-CfgGui {
     $timer.Start()
 
     # Red de seguridad: un error inesperado en cualquier botón se registra y se explica, sin cerrar Eureka_Utils
-    $window.Dispatcher.Add_UnhandledException({
-            param($s, $e)
-            $e.Handled = $true
-            try {
-                Write-CfgLog ("Error inesperado en la interfaz: {0}" -f $e.Exception.Message) ERROR
-                $script:Ui.StatusText.Text = (T 'Error inesperado: {0}. Detalle en la pestaña Registro.') -f $e.Exception.Message
-            }
-            catch { }
-        })
+    Register-CfgSafetyNet $window.Dispatcher
     $window.Add_Closing({
             param($s, $e)
             if ((Test-CfgTasksRunning) -and -not $script:G.CapturePath) {

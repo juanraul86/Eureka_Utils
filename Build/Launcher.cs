@@ -26,7 +26,6 @@ static class Program
 {
     const string Title = "Eureka_Utils";
 
-    [STAThread]
     static bool CanRead(string file)
     {
         try { using (File.OpenRead(file)) { } return true; } catch { return false; }
@@ -34,12 +33,18 @@ static class Program
 
     static void RepairPermissions(string root)
     {
-        string probe = Path.Combine(Path.Combine(root, "Modules"), "Core.psm1");
-        if (CanRead(Path.Combine(root, "Eureka_Utils.ps1")) && (!File.Exists(probe) || CanRead(probe))) return;
+        bool broken = !CanRead(Path.Combine(root, "Eureka_Utils.ps1"));
+        foreach (string dir in new string[] { "Modules", "UI", "Lang", "Catalog" })
+        {
+            string d = Path.Combine(root, dir);
+            if (broken || !Directory.Exists(d)) continue;
+            foreach (string f in Directory.GetFiles(d)) if (!CanRead(f)) { broken = true; break; }
+        }
+        if (!broken) return;
         try
         {
             ProcessStartInfo fix = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "icacls.exe"),
-                Quote(Path.Combine(root.TrimEnd(Path.DirectorySeparatorChar), "*")) + " /reset /T /C /Q");
+                Quote(Path.Combine(root.TrimEnd(Path.DirectorySeparatorChar), "*")) + " /reset /T /C /L /Q");
             fix.UseShellExecute = false;
             fix.CreateNoWindow = true;
             using (Process p = Process.Start(fix)) { p.WaitForExit(120000); }
@@ -47,6 +52,7 @@ static class Program
         catch { }
     }
 
+    [STAThread]
     static int Main(string[] args)
     {
         string runDir = null;
