@@ -108,7 +108,7 @@ $common = @('/nologo', '/optimize+', '/platform:anycpu', '/target:winexe', "/win
             "/r:$fx\System.Windows.Forms.dll", "/r:$fx\System.dll")
 # Lista de huellas SHA-256 del código que Eureka_Utils.exe comprueba antes de ejecutar nada
 $skipDirs = '^(Build|Dist|Logs|Exports|Docs|\.git|\.github|Eureka_Utils_Datos)\\'
-# get.ps1 es el arranque web (irm | iex) y no va dentro del ejecutable
+# get.ps1 es el arranque web de una línea y no va dentro del ejecutable
 $codeFiles = Get-ChildItem $root -Recurse -File -Force -Include *.ps1, *.psm1, *.xaml | Where-Object { $_.FullName.Substring($root.Length + 1) -notmatch $skipDirs -and $_.FullName.Substring($root.Length + 1) -ne 'get.ps1' } | Sort-Object FullName
 $manifest = Join-Path $obj 'manifest.txt'
 $lines = foreach ($f in $codeFiles) { '{0} {1}' -f (Get-FileHash $f.FullName -Algorithm SHA256).Hash, $f.FullName.Substring($root.Length + 1).Replace('\', '/') }
