@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.version.1.9.0.schema.json
+PackageIdentifier: Eureka.Utils
+PackageVersion: 2.4.1
+DefaultLocale: es-ES
+ManifestType: version
+ManifestVersion: 1.9.0

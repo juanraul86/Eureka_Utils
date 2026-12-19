@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.9.0.schema.json
+PackageIdentifier: Eureka.Utils
+PackageVersion: 2.4.1
+InstallerType: portable
+Commands:
+- eureka-utils
+Installers:
+- Architecture: neutral
+  InstallerUrl: https://github.com/juanraul86/Eureka_Utils/releases/download/v2.4.1/Eureka_Utils_Portable.exe
+  InstallerSha256: DC432667628E5A5A45FA4A1676978ECF91F06115A1E687F4D464DAE9FE0B3CF0
+ManifestType: installer
+ManifestVersion: 1.9.0

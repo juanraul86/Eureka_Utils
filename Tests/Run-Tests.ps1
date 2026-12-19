@@ -32,6 +32,14 @@ Test-Case 'Los scripts con tildes llevan BOM UTF-8 (necesario en PowerShell 5.1)
             if (-not $bom -and @($b | Where-Object { $_ -ge 0x80 }).Count) { $_.Name }
         }) 'Sin BOM'
 }
+Test-Case 'Arranque web (get.ps1): ASCII sin BOM, descarga el portable y comprueba la huella' {
+    $f = Join-Path $Root 'get.ps1'; $b = [IO.File]::ReadAllBytes($f)
+    Assert-True (-not @($b | Where-Object { $_ -ge 0x80 }).Count) 'Contiene caracteres no ASCII (irm | iex en PowerShell 5.1 los estropea)'
+    $t = [IO.File]::ReadAllText($f)
+    foreach ($s in "'juanraul86/Eureka_Utils'", "'Eureka_Utils_Portable.exe'", 'Get-FileHash', 'digest', 'irm https://juanraul86.github.io/Eureka_Utils/get.ps1 | iex') { Assert-True $t.Contains($s) "Falta: $s" }
+    Assert-True (Get-Content (Join-Path $Root 'Build\Build-Exe.ps1') -Raw).Contains('Eureka_Utils_Portable.exe') 'Build-Exe ya no genera Eureka_Utils_Portable.exe'
+    foreach ($d in 'README.md', 'index.html') { Assert-True (Get-Content (Join-Path $Root $d) -Raw -Encoding UTF8).Contains('irm https://juanraul86.github.io/Eureka_Utils/get.ps1 | iex') "$d no muestra la orden de arranque" }
+}
 Test-Case 'La interfaz XAML se carga' {
     Add-Type -AssemblyName PresentationFramework
     [void][Windows.Markup.XamlReader]::Parse((Get-Content (Join-Path $Root 'UI\MainWindow.xaml') -Raw -Encoding UTF8))
