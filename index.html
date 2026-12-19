@@ -20,6 +20,10 @@ main{max-width:820px;margin:0 auto;padding:24px 20px 48px}
 .btn.alt{background:transparent;color:#fff;border:2px solid #fff}
 h2{margin-top:36px;color:#0f62fe}
 li{margin:6px 0}
+.oneliner{max-width:720px;margin:24px auto 0;text-align:left}.oneliner p{margin:0 0 6px;font-size:1rem}.oneliner pre{margin:0;padding:12px 14px;border-radius:6px;background:rgba(0,0,0,.35);color:#fff;font:14px Consolas,'Cascadia Mono',monospace;white-space:pre-wrap;word-break:break-all}.oneliner pre code{background:none;border:0;padding:0;color:inherit;font:inherit}
+.oneliner .copy{margin-top:8px;padding:6px 14px;border:0;border-radius:6px;background:#fff;color:#111;font-weight:600;cursor:pointer}.oneliner .small{margin-top:8px;font-size:.9rem;opacity:.95}.oneliner a{color:#fff}
+.family{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}.family a{display:block;padding:14px 16px;border:1px solid rgba(127,127,127,.35);border-radius:8px;text-decoration:none;color:inherit}.family b{display:block;margin-bottom:4px}
+code{background:#e4e7eb;border-radius:4px;padding:1px 5px}
 footer{text-align:center;padding:24px;color:#52606d;font-size:.9rem}
 a{color:#0f62fe}
 </style>
@@ -27,9 +31,10 @@ a{color:#0f62fe}
 <body>
 <header>
 <h1>Eureka_Utils</h1>
-<p>Utilidad portable para configurar, auditar y diagnosticar equipos Windows 11, de uso personal y profesional.</p>
+<p>Prepara equipos Windows 11 listos para trabajar: software con winget, sin bloatware, unidos a Active Directory o Entra ID y sincronizados con Intune. Gratis, portable y de código abierto.</p>
 <a class="btn" href="https://github.com/juanraul86/Eureka_Utils/releases/latest">Descargar la última versión</a>
 <a class="btn alt" href="https://github.com/juanraul86/Eureka_Utils">Código en GitHub</a>
+<div class="oneliner"><p>O ábrelo con una sola línea en PowerShell, sin instalar nada:</p><pre><code id="cmd">irm https://juanraul86.github.io/Eureka_Utils/get.ps1 | iex</code></pre><button type="button" class="copy" data-copy="cmd" data-ok="Copiado">Copiar</button><p class="small">Descarga la última versión, comprueba su huella SHA-256 con la que publica GitHub y la abre. <a href="https://github.com/juanraul86/Eureka_Utils/blob/main/get.ps1">Ver el script</a> · <a href="por-que-windows-avisa.html">¿Por qué avisa Windows?</a></p></div>
 </header>
 <main>
 <h2>Qué hace</h2>
@@ -48,16 +53,18 @@ a{color:#0f62fe}
 </ul>
 <h2>Cómo empezar</h2>
 <ol>
-<li>Descarga <code>Eureka_Utils_Portable.exe</code> desde la <a href="https://github.com/juanraul86/Eureka_Utils/releases/latest">página de la última versión</a> y, si quieres, comprueba su huella SHA-256 (está en las notas de cada versión).</li>
+<li>Ábrelo con <code>irm https://juanraul86.github.io/Eureka_Utils/get.ps1 | iex</code> en PowerShell o descarga <code>Eureka_Utils_Portable.exe</code> desde la <a href="https://github.com/juanraul86/Eureka_Utils/releases/latest">página de la última versión</a> y, si quieres, comprueba su huella SHA-256 (está en las notas de cada versión).</li>
 <li>Ejecútalo y acepta el aviso de administrador. Si Smart App Control bloquea el .exe, usa <code>Eureka_Utils.cmd</code> desde el código fuente.</li>
 <li>Espera a que termine la detección, elige un perfil y revisa la selección antes de aplicar.</li>
 </ol>
 <p>Toda acción que modifica el equipo pide confirmación y se puede crear un punto de restauración antes de aplicarla.</p>
 <h2>Firma de código</h2>
-<p>Los ejecutables todavía no están firmados digitalmente, así que Windows puede mostrar «Editor desconocido» y Smart App Control puede bloquearlos; en ese caso usa <code>Eureka_Utils.cmd</code> desde el código fuente. Cada versión publica la huella SHA-256 de sus archivos para comprobar que no se han alterado.</p>
+<p>Los ejecutables todavía no están firmados digitalmente, así que Windows puede mostrar «Editor desconocido» y Smart App Control puede bloquearlos; en ese caso usa <code>Eureka_Utils.cmd</code> desde el código fuente (<a href="por-que-windows-avisa.html">por qué pasa y cómo comprobar que es el original</a>). Cada versión publica la huella SHA-256 de sus archivos para comprobar que no se han alterado.</p>
 <p>Está previsto firmarlos con <a href="https://signpath.org">SignPath Foundation</a>, que firma gratis proyectos de código abierto con cierta difusión. Si Eureka_Utils te resulta útil, darle una ⭐ en <a href="https://github.com/juanraul86/Eureka_Utils">GitHub</a> o compartirlo ayuda a conseguirlo. Consulta la <a href="https://github.com/juanraul86/Eureka_Utils#pol%C3%ADtica-de-firma-de-c%C3%B3digo-code-signing-policy">política de firma de código</a> y la <a href="https://github.com/juanraul86/Eureka_Utils#privacidad">política de privacidad</a>.</p>
-<h2>De la misma familia</h2>
-<p><a href="https://juanraul86.github.io/Eureka_CloudSpeed/">Eureka_CloudSpeed</a>: herramienta gratuita y portable para Windows que mide la latencia y la velocidad a regiones de Azure y AWS, compara el estado de los servicios en la nube y exporta a Excel y Power BI.</p>
+<h2>La familia Eureka</h2>
+<p>Herramientas gratuitas y de código abierto para técnicos de sistemas:</p>
+<div class="family"><a href="https://juanraul86.github.io/Eureka_CloudSpeed/"><b>Eureka_CloudSpeed</b>¿se ha caído Microsoft 365 o es tu red? Estado, latencia y velocidad de Azure, Microsoft 365 y AWS desde tu equipo.</a><a href="https://juanraul86.github.io/Eureka_CyberKit/"><b>Eureka_CyberKit</b>Laboratorio de ciberseguridad en Windows: 134 herramientas por perfil y Kali Linux en Hyper-V con un botón.</a></div>
 </main><footer>Eureka_Utils · por <a href="https://www.linkedin.com/in/juanraulruizbartran">Juan Raúl Ruiz</a> · Licencia MIT</footer>
+<script>document.querySelectorAll('button.copy').forEach(function(b){b.addEventListener('click',function(){var t=document.getElementById(b.getAttribute('data-copy')).textContent;navigator.clipboard.writeText(t).then(function(){var o=b.textContent;b.textContent=b.getAttribute('data-ok');setTimeout(function(){b.textContent=o},2000)})})})</script>
 </body>
 </html>

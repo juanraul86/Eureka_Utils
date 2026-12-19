@@ -8,6 +8,18 @@
 
 *English summary [below](#english).*
 
+**Prepara equipos Windows 11 listos para trabajar: software con winget, sin bloatware, unidos a Active Directory o Entra ID y sincronizados con Intune.**
+
+### Ábrelo con una línea
+
+En PowerShell, sin instalar nada:
+
+```powershell
+irm https://juanraul86.github.io/Eureka_Utils/get.ps1 | iex
+```
+
+Descarga la última versión, comprueba su huella SHA-256 con la que publica GitHub y la abre ([qué hace el script](https://github.com/juanraul86/Eureka_Utils/blob/main/get.ps1)). ¿Windows avisa al abrirlo? [Por qué pasa y cómo comprobar que es el original](https://juanraul86.github.io/Eureka_Utils/por-que-windows-avisa.html).
+
 Herramienta portable para preparar, auditar y diagnosticar equipos Windows 11 de uso personal y profesional. Detecta el hardware (incluida la tarjeta gráfica NVIDIA/AMD/Intel), quita bloatware, instala software explicando sus dependencias y su consumo de recursos, mantiene todo actualizado con winget, aplica ajustes, configura cuentas (con verificación en dos pasos), une el equipo a Active Directory o a Microsoft Entra ID, sincroniza con Intune, diagnostica el sistema y busca malware, y crea USB de instalación de Windows 11 que dejan el equipo configurado sin intervención.
 
 **Versión 2.4.1 · noviembre de 2026** · [novedades](CHANGELOG.md)
@@ -49,7 +61,8 @@ Herramienta portable para preparar, auditar y diagnosticar equipos Windows 11 de
 
 ## Inicio rápido
 
-1. Descarga `Eureka_Utils_Portable.exe` desde [Releases](https://github.com/juanraul86/Eureka_Utils/releases) (un solo archivo con todo dentro), o descarga el código con **Code > Download ZIP**.
+0. La forma más rápida: `irm https://juanraul86.github.io/Eureka_Utils/get.ps1 | iex` en PowerShell (ver arriba).
+1. O descarga `Eureka_Utils_Portable.exe` desde [Releases](https://github.com/juanraul86/Eureka_Utils/releases) (un solo archivo con todo dentro), o descarga el código con **Code > Download ZIP**.
 2. Ejecuta `Eureka_Utils_Portable.exe`, o `Eureka_Utils.cmd` desde la carpeta del código, y acepta el aviso de administrador. Si Smart App Control bloquea el .exe (todavía no está firmado), usa `Eureka_Utils.cmd`.
 3. Espera a que termine la detección y revisa las pestañas Hardware, Actualizaciones y Bloatware.
 4. En la pestaña Equipo elige un perfil y pulsa **Revisar selección antes de aplicar** o **Aplicar perfil**.
@@ -74,9 +87,12 @@ La documentación completa (guía de instalación, manual de usuario, guía del 
 
 Vídeos y novedades en las redes de Eureka_Utils: [YouTube](https://www.youtube.com/@eureka_utils) · [TikTok](https://www.tiktok.com/@eureka_utils) · [Instagram](https://www.instagram.com/eureka_utils/)
 
-## De la misma familia
+## La familia Eureka
 
-[Eureka_CloudSpeed](https://github.com/juanraul86/Eureka_CloudSpeed) ([web](https://juanraul86.github.io/Eureka_CloudSpeed/)): herramienta gratuita y portable para Windows que mide la latencia y la velocidad a 75 regiones de Azure y AWS, compara el estado de los servicios en la nube y exporta a Excel y Power BI.
+Herramientas gratuitas y de código abierto para técnicos de sistemas, de la misma familia:
+
+- **[Eureka_CloudSpeed](https://juanraul86.github.io/Eureka_CloudSpeed/)**: ¿se ha caído Microsoft 365 o es tu red? Estado, latencia y velocidad de Azure, Microsoft 365 y AWS desde tu equipo.
+- **[Eureka_CyberKit](https://juanraul86.github.io/Eureka_CyberKit/)**: laboratorio de ciberseguridad en Windows: 134 herramientas por perfil y Kali Linux en Hyper-V con un botón.
 
 ## Aviso
 
